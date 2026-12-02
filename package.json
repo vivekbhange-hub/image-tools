@@ -1,0 +1,28 @@
+{
+  "name": "image-tools",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Free, open-source image tools that run in your browser: compress, resize, crop, rotate and convert images (JPG, PNG, WebP, AVIF, HEIC), make favicons and remove EXIF data. Nothing is uploaded.",
+  "author": "Vivek Bhange (https://vivekbhange.tech)",
+  "license": "MIT",
+  "scripts": {
+    "dev": "astro dev --port 4460",
+    "build": "astro build",
+    "preview": "astro preview --port 4460",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "5.3.0",
+    "@jsquash/avif": "2.1.1",
+    "@jsquash/jpeg": "1.6.0",
+    "@jsquash/oxipng": "2.3.0",
+    "@jsquash/webp": "1.5.0",
+    "astro": "7.4.7",
+    "fflate": "0.8.3",
+    "libheif-js": "1.23.5"
+  }
+}

@@ -1,0 +1,63 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { TOOLS, GROUPS, SITE } from '../data/tools.js';
+
+const title = 'Free Image Tools That Never Upload Your Photos | Image Tools';
+const description = 'Compress, resize, crop, rotate and convert images (JPG, PNG, WebP, AVIF, HEIC), make favicons and remove EXIF. Free, and photos never leave your device.';
+const faq = [
+  { q: 'How can an image tool work without uploading my photo?', a: 'This site sends your browser the tools themselves: JavaScript plus WebAssembly builds of open-source encoders (MozJPEG, libwebp, libavif and OxiPNG, from the jSquash project). Your browser decodes, edits and re-saves the photo in memory on your device.' },
+  { q: 'How do I know nothing is uploaded?', a: "The site sends a security policy that stops the page connecting to any other website. You can watch the Network tab in your browser's developer tools while you use a tool, or switch off Wi-Fi after the page loads. The full source code is on GitHub." },
+  { q: 'Is it free? What is the catch?', a: 'It is free with no sign-up, no watermark and no limits. Your device does the work, so it costs almost nothing to run. It is an open-source project by Vivek Bhange.' },
+  { q: 'Does it work on my phone?', a: 'Yes, in any modern browser on Android or iPhone, including iPhone HEIC photos. Very large photos can be slow on phones because the phone does the work.' },
+];
+const ld = [
+  { '@type': 'WebSite', '@id': `${SITE.origin}/#site`, name: SITE.name, url: `${SITE.origin}/`, description, publisher: { '@type': 'Person', name: SITE.author, url: SITE.authorUrl } },
+  { '@type': 'ItemList', name: 'Image tools', itemListElement: TOOLS.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, url: `${SITE.origin}/${t.slug}/` })) },
+  { '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+];
+---
+<Base title={title} description={description} jsonLd={ld}>
+  <div class="wrap">
+    <header class="page-head">
+      <h1>Free image tools that never upload your photos</h1>
+      <p class="lede">Compress, resize, crop and convert images right here in your browser. Your photos stay on your device the whole time.</p>
+      <ul class="trust">
+        <li><Icon name="shield" size={18} /> Never uploaded</li>
+        <li><Icon name="offline" size={18} /> Works offline once loaded</li>
+        <li><Icon name="code" size={18} /> Free and open source</li>
+      </ul>
+    </header>
+
+    {GROUPS.map((g) => (
+      <section aria-labelledby={`g-${g.id}`}>
+        <h2 class="group-title" id={`g-${g.id}`}>{g.name}</h2>
+        <ul class="grid-tools">
+          {TOOLS.filter((t) => t.group === g.id).map((t) => (
+            <li><a href={`/${t.slug}/`}><span class="ico"><Icon name={t.icon} /></span><b>{t.name}</b><small>{t.short}</small></a></li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+
+  <section class="section">
+    <div class="wrap">
+      <h2>Why private matters</h2>
+      <ul class="why">
+        <li><Icon name="shield" size={28} /><h3>Nothing to leak</h3><p>Photos carry more than you think: faces, documents, and often the GPS location where they were taken. Most online image sites upload them. Here there is no server to send them to.</p></li>
+        <li><Icon name="offline" size={28} /><h3>Works offline</h3><p>Once a page has loaded you can switch off Wi-Fi and the tool keeps working. That is the easiest proof that your photos never leave.</p></li>
+        <li><Icon name="code" size={28} /><h3>Open source</h3><p>Every line is on <a href={SITE.repo} rel="noopener">GitHub</a> under the MIT licence, built on the same encoders Google's Squoosh used.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="narrow">
+      <h2>Questions</h2>
+      <div class="faq">
+        {faq.map((f) => <details name="faq"><summary>{f.q}</summary><div><p>{f.a}</p></div></details>)}
+      </div>
+    </div>
+  </section>
+</Base>

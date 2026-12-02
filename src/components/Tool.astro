@@ -1,0 +1,94 @@
+---
+// The working part of every tool page: choose images, set options, run, download.
+// Behaviour lives in src/scripts/app.js; this renders the markup and the options form.
+interface Option {
+  id: string; label: string; type: string; value?: any; choices?: [string, string][];
+  min?: number; max?: number; step?: number; placeholder?: string; help?: string;
+  when?: Record<string, string | string[]>; hidden?: boolean;
+}
+interface Props { tool: { slug: string; op: string; multiple: boolean; cta: string; name: string; options: Option[] } }
+const { tool } = Astro.props;
+const accept = 'image/*,.heic,.heif,.avif,.webp';
+const config = JSON.stringify({ slug: tool.slug, op: tool.op, multiple: tool.multiple, name: tool.name });
+const visible = tool.options.filter((o) => !o.hidden);
+---
+<section class="tool" data-tool data-config={config} aria-label={tool.name}>
+  <div class="drop" data-drop>
+    <input id="file" class="sr-only" type="file" accept={accept} multiple={tool.multiple} />
+    <svg class="drop-art" viewBox="0 0 120 84" aria-hidden="true">
+      <rect x="30" y="14" width="56" height="44" rx="6" fill="var(--surface)" stroke="currentColor" stroke-width="2.5" transform="rotate(-8 58 36)"/>
+      <rect x="36" y="10" width="56" height="44" rx="6" fill="var(--surface)" stroke="currentColor" stroke-width="2.5"/>
+      <circle cx="51" cy="24" r="5" fill="var(--accent)"/>
+      <path d="m38 50 15-15 10 10 7-7 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M64 78V64m0 0-5 5m5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>
+    </svg>
+    <label for="file" class="btn primary big">Choose {tool.multiple ? 'images' : 'an image'}</label>
+    <p class="drop-hint">or drop {tool.multiple ? 'them' : 'it'} here, or paste. <strong>Photos stay on this device.</strong></p>
+  </div>
+
+  <ol class="files" data-files aria-label="Chosen images" hidden></ol>
+
+  {tool.op === 'crop' && (
+    <div class="cropper" data-cropper hidden>
+      <div class="crop-stage" data-stage>
+        <img data-crop-img alt="Photo being cropped" />
+        <div class="crop-box" data-crop-box tabindex="0" role="group" aria-label="Crop area. Arrow keys move it; Shift and arrow keys resize it; hold Alt for bigger steps." aria-describedby="crop-size">
+          <span class="h nw" data-h="nw"></span><span class="h ne" data-h="ne"></span><span class="h sw" data-h="sw"></span><span class="h se" data-h="se"></span>
+        </div>
+      </div>
+      <p class="crop-size" id="crop-size" data-crop-size aria-live="polite"></p>
+    </div>
+  )}
+
+  <div class="panel" data-panel hidden>
+    {tool.options.length > 0 && (
+      <form class="opts" data-opts>
+        {tool.options.filter((o) => o.hidden).map((o) => <input type="hidden" name={o.id} value={o.value} />)}
+        {visible.map((o) => {
+          const id = `opt-${o.id}`;
+          const when = o.when ? JSON.stringify(o.when) : undefined;
+          if (o.type === 'checkbox') return (
+            <div class="field check" data-when={when}>
+              <input type="checkbox" id={id} name={o.id} checked={!!o.value} />
+              <label for={id}>{o.label}</label>
+            </div>
+          );
+          if (o.type === 'range') return (
+            <div class="field" data-when={when}>
+              <label for={id}>{o.label}: <output for={id} data-out={id}>{o.value}</output></label>
+              <input id={id} name={o.id} type="range" value={o.value} min={o.min} max={o.max} step={o.step} aria-describedby={o.help ? `${id}-help` : undefined} />
+              {o.help && <small id={`${id}-help`}>{o.help}</small>}
+            </div>
+          );
+          return (
+            <div class="field" data-when={when}>
+              <label for={id}>{o.label}</label>
+              {o.type === 'select' ? (
+                <select id={id} name={o.id}>
+                  {o.choices!.map(([v, l]) => <option value={v} selected={String(o.value) === v}>{l}</option>)}
+                </select>
+              ) : (
+                <input id={id} name={o.id} type={o.type} value={o.value ?? ''} min={o.min} max={o.max} step={o.step}
+                  placeholder={o.placeholder} autocomplete="off" spellcheck="false"
+                  aria-describedby={o.help ? `${id}-help` : undefined} />
+              )}
+              {o.help && <small id={`${id}-help`}>{o.help}</small>}
+            </div>
+          );
+        })}
+      </form>
+    )}
+    <div class="actions">
+      <button class="btn primary big" type="button" data-run>{tool.cta}</button>
+      <button class="btn ghost" type="button" data-clear>Start over</button>
+    </div>
+  </div>
+
+  <p class="status" data-status role="status"></p>
+  <div class="results" data-results hidden></div>
+  <p class="sr-only" data-announce aria-live="polite"></p>
+</section>
+
+<script>
+  import '../scripts/app.js';
+</script>

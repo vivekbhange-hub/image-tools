@@ -1,0 +1,142 @@
+---
+import '../styles/global.css';
+import Icon from '../components/Icon.astro';
+import { TOOLS, GROUPS, SITE } from '../data/tools.js';
+
+interface Props {
+  title: string;
+  description: string;
+  jsonLd?: object | object[];
+}
+const { title, description, jsonLd } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const og = new URL('/og.png', Astro.site).href;
+const speculation = JSON.stringify({ prerender: [{ where: { href_matches: '/*' }, eagerness: 'moderate' }] });
+const ld = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+// Every page credits the same person as vivekbhange.tech (same @id and profiles), so search and AI engines
+// can tell all these sites belong to one author.
+const PERSON = { '@type': 'Person', '@id': 'https://vivekbhange.tech/#person', name: 'Vivek Bhange', url: 'https://vivekbhange.tech/', sameAs: ['https://github.com/iamvivek1999', 'https://github.com/vivekbhange-hub', 'https://www.linkedin.com/in/vivek-bhange/', 'https://www.instagram.com/iamvivekbhange/', 'https://www.youtube.com/@WeWakeShorts', 'https://open.spotify.com/user/31ns6lzmrw5ojatkoc43hxmyazti?si=4460608f77124b2d'] };
+const withPerson = (x: any): any => Array.isArray(x) ? x.map(withPerson)
+  : x && typeof x === 'object' ? (x['@type'] === 'Person' && x.name === 'Vivek Bhange' ? PERSON : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, withPerson(v)])))
+  : x;
+---
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="author" content={SITE.author} />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline src="/theme.js"></script>
+    <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={og} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {ld.length > 0 && <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': withPerson(ld) })} />}
+    <script type="speculationrules" set:html={speculation} />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-head">
+      <div class="wrap head-row">
+        <a class="brand" href="/" aria-label={`${SITE.name} home`}>
+          <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="3" y="5" width="26" height="22" rx="4" fill="var(--surface)" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="12.5" r="2.6" fill="var(--accent)"/><path d="m4 23 7.5-7.5 5 5 3.5-3.5L28 25" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+          <span>{SITE.name}</span>
+        </a>
+        <nav class="nav" aria-label="Main">
+          <button type="button" popovertarget="menu-tools" class="nav-btn">All tools <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <a href="/privacy/" class="wide">Privacy</a>
+          <a href={SITE.repo} rel="noopener">GitHub</a>
+          <button type="button" class="theme-btn" data-theme-toggle aria-label="Theme: follows your system. Select to change." title="Theme: follows your system">
+            <svg class="ti ti-system" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <svg class="ti ti-light" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <svg class="ti ti-dark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <div class="menu" id="menu-tools" popover>
+      <div class="menu-cols">
+        {GROUPS.map((g) => (
+          <div>
+            <h2>{g.name}</h2>
+            <ul>
+              {TOOLS.filter((t) => t.group === g.id).map((t) => (
+                <li><a href={`/${t.slug}/`}><Icon name={t.icon} size={20} /><span><b>{t.name}</b><small>{t.short}</small></span></a></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <script>
+      // Fallback for browsers without the Popover API: open and close the tools menu by hand.
+      if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
+        const btn = document.querySelector('[popovertarget="menu-tools"]');
+        const menu = document.getElementById('menu-tools');
+        const close = () => { menu?.classList.remove('is-open'); btn?.setAttribute('aria-expanded', 'false'); };
+        btn?.setAttribute('aria-expanded', 'false');
+        btn?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const open = !menu?.classList.contains('is-open');
+          menu?.classList.toggle('is-open', open);
+          btn.setAttribute('aria-expanded', String(open));
+        });
+        document.addEventListener('click', (e) => { if (!(e.target as Element).closest('#menu-tools')) close(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+      }
+    </script>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-foot">
+      <div class="wrap foot-grid">
+        <div class="foot-about">
+          <p><strong>{SITE.name}</strong> is a set of free image tools that run entirely in your browser. Your photos are never uploaded.</p>
+          <p>Made by <a href={SITE.authorUrl} rel="author">{SITE.author}</a>. Open source under the MIT licence. <a href={SITE.hub}>More free tools</a>.</p>
+        </div>
+        {GROUPS.map((g) => (
+          <div>
+            <h2>{g.name}</h2>
+            <ul>
+              {TOOLS.filter((t) => t.group === g.id).map((t) => <li><a href={`/${t.slug}/`}>{t.name}</a></li>)}
+            </ul>
+          </div>
+        ))}
+        <div>
+          <h2>About</h2>
+          <ul>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href={SITE.repo} rel="noopener">Source on GitHub</a></li>
+            <li><a href={SITE.authorUrl} rel="author">vivekbhange.tech</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="wrap more-tools">
+        <h2>More free tools by Vivek Bhange</h2>
+        <ul>
+          <li><a href="https://pdf.vivekbhange.tech/"><b>Private PDF</b><span>Merge, compress, convert and protect PDFs</span></a></li>
+          <li><a href="https://markdown.vivekbhange.tech/"><b>Markdown Preview</b><span>Live Markdown editor, HTML and PDF export</span></a></li>
+          <li><a href="https://devtools.vivekbhange.tech/"><b>Dev Tools</b><span>JSON, JWT, regex, cron, diff and more</span></a></li>
+          <li><a href="https://pagespeed.vivekbhange.tech/"><b>Page Speed Check</b><span>Core Web Vitals and what to fix first</span></a></li>
+          <li><a href="https://html.vivekbhange.tech/"><b>HTML Playground</b><span>HTML, CSS and JS with a live preview</span></a></li>
+          <li><a href="https://taglens.vivekbhange.tech/"><b>TagLens</b><span>Why a photo gets an "AI info" label</span></a></li>
+          <li><a href="https://vivekbhange.tech/tools/"><b>All tools</b><span>Every free tool in one place</span></a></li>
+        </ul>
+      </div>
+    </footer>
+  </body>
+</html>
