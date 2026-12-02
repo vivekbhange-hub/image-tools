@@ -2,7 +2,7 @@
 // encoding happens in a Web Worker) and offered back as downloads. Nothing is sent anywhere.
 import { loadImage, render, encode, hasAlpha, isImageFile } from '../lib/browser/engine.js';
 import { targetSize, coverCrop, clampRect } from '../lib/sizing.js';
-import { searchQuality } from '../lib/target.js';
+import { fitToSize } from '../lib/fit.js';
 import { buildIco, MANIFEST, FAVICON_HTML } from '../lib/ico.js';
 import { stripMetadata, sniff } from '../lib/metadata.js';
 import { FORMATS, outName, uniqueNames, formatBytes, baseName } from '../lib/names.js';
@@ -196,26 +196,48 @@ async function eachImage(items, progress, fn) {
   return { outputs, notes };
 }
 
-/** Encodes, honouring a target size when one is given (not for PNG, which has no quality setting). */
-async function encodeTo(data, fmt, o, step) {
-  if (o.targetKb && fmt !== 'png') {
-    const target = o.targetKb * 1024, cache = new Map();
-    step('Finding the best quality for');
-    const r = await searchQuality(async (q) => { const b = await encode(data, fmt, { ...o, quality: q }); cache.set(q, b); return b.length; }, target, { min: 5, max: 95 });
-    return { bytes: cache.get(r.quality), note: r.fits ? null : `Could not get under ${o.targetKb} KB even at the lowest quality; set a smaller longest side as well.` };
-  }
-  step('Encoding');
-  return { bytes: await encode(data, fmt, o) };
+const targetLabel = (kb) => (kb >= 1024 ? `${+(kb / 1024).toFixed(2)} MB` : `${+kb} KB`);
+
+/**
+ * Encodes, honouring a target size when one is given: the highest quality that fits, and if quality
+ * alone cannot get there, a smaller image (never below 200 px on the longest side). PNG has no quality
+ * setting, so only its size is reduced. An original that already fits is returned with its metadata removed.
+ */
+async function encodeTo(data, fmt, o, step, img) {
+  const targetBytes = o.targetKb ? Math.round(Number(o.targetKb) * 1024) : null;
+  if (!targetBytes) { step('Encoding'); return { bytes: await encode(data, fmt, o) }; }
+  step('Fitting under the target size:');
+  const kb = targetLabel(o.targetKb);
+  const untouched = img && img.kind === fmt && data.width === img.width && data.height === img.height;
+  const stripped = untouched ? stripMetadata(img.bytes) : null;
+  const minScale = Math.min(1, 200 / Math.max(data.width, data.height));
+  let bitmap = null;
+  const r = await fitToSize(async (scale, q) => {
+    let d = data;
+    if (scale < 1) {
+      bitmap ??= await createImageBitmap(data);
+      d = render({ bitmap, width: data.width, height: data.height }, { width: data.width * scale, height: data.height * scale, background: bg(fmt, o) });
+    }
+    const bytes = await encode(d, fmt, q == null ? o : { ...o, quality: q });
+    return { size: bytes.length, bytes, width: d.width, height: d.height };
+  }, targetBytes, { quality: fmt === 'png' ? null : [40, 92], lowestQuality: 10, minScale, originalSize: stripped ? stripped.bytes.length : null });
+  bitmap?.close?.();
+  if (r.keepOriginal) return { bytes: stripped.bytes, kept: true, note: `${img.name} is already ${formatBytes(stripped.bytes.length)}, under ${kb}, so only its metadata was removed.` };
+  const size = `${r.result.width} × ${r.result.height}`;
+  const note = r.fits
+    ? `${img?.name ? `${img.name}: ` : ''}target ${kb} → got ${formatBytes(r.result.size)}${r.resized ? `, resized to ${size} to fit` : ''}.`
+    : `Could not get ${img?.name || 'the image'} under ${kb}. Smallest possible: ${formatBytes(r.result.size)} at ${size}. Try a larger target${fmt === 'png' ? ' or save as JPG or WebP, which compress photos far better' : ''}.`;
+  return { bytes: r.result.bytes, note, dims: size };
 }
 
 async function saveAs(img, data, fmt, o, step, suffix, opts = {}) {
-  const r = await encodeTo(data, fmt, o, step);
+  const r = await encodeTo(data, fmt, o, step, img);
   let bytes = r.bytes, note = r.note || null;
   // Never hand back a bigger file of the same format and size than the original.
-  if (opts.keepIfLarger && SAME[img.kind] === fmt && img.kind === fmt && data.width === img.width && data.height === img.height && bytes.length >= img.size) {
+  if (!r.kept && !o.targetKb && opts.keepIfLarger && SAME[img.kind] === fmt && img.kind === fmt && data.width === img.width && data.height === img.height && bytes.length >= img.size) {
     bytes = img.bytes; note = `${img.name} is already well compressed, so it was left as it is.`;
   }
-  return { output: { name: outName(img.name, fmt, suffix), blob: blobOf(bytes, fmt), before: img.size, dims: dims(data) }, note };
+  return { output: { name: outName(img.name, fmt, suffix), blob: blobOf(bytes, fmt), before: img.size, dims: r.dims || dims(data) }, note };
 }
 
 const bg = (fmt, o) => (fmt === 'jpeg' ? o.background || '#ffffff' : null);

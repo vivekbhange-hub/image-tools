@@ -2,6 +2,8 @@
 // an op with different starting options (jpg-to-png, png-to-jpg…). Titles stay within 60 characters
 // including " | Image Tools", descriptions within 70-160.
 
+import { SIZE_GROUP, SIZE_PRESETS } from './size-presets.js';
+
 export const SITE = {
   name: 'Image Tools',
   origin: 'https://img.vivekbhange.tech',
@@ -34,7 +36,8 @@ const META_FAQ = {
   a: 'It is removed. Saving a new image only keeps the pixels, so camera details, GPS location and editing history are not copied across. To check or clean metadata without changing the image, use Remove EXIF here or TagLens.',
 };
 
-const QUALITY = { id: 'quality', label: 'Quality', type: 'range', value: 80, min: 10, max: 100, step: 1, help: 'Lower is smaller. 75-85 looks the same as the original for most photos.' };
+const QUALITY = { id: 'quality', label: 'Quality', type: 'range', value: 80, min: 10, max: 100, step: 1, help: 'Lower is smaller. 75-85 looks the same as the original for most photos. Ignored when a target size is set.' };
+export const TARGET = (value = '', placeholder = 'e.g. 200') => ({ id: 'targetKb', label: 'Target size (KB)', type: 'number', value, min: 5, step: 'any', placeholder, primary: true, help: 'Type the size each file must fit under, e.g. 200. 1 MB is 1024 KB. Leave empty to pick a quality instead.' });
 const FORMAT_OUT = (value = 'same') => ({ id: 'format', label: 'Save as', type: 'select', value, choices: [['same', 'Same format'], ['jpeg', 'JPG'], ['webp', 'WebP'], ['avif', 'AVIF'], ['png', 'PNG']] });
 const BACKGROUND = { id: 'background', label: 'Background for transparent areas', type: 'color', value: '#ffffff', help: 'JPG has no transparency, so see-through parts are filled with this colour.' };
 
@@ -47,8 +50,7 @@ export const TOOLS = [
     h1: 'Compress images',
     lede: 'Make photos smaller for email, websites and upload forms. Pick a quality, or type the size you need in KB and the tool finds the best quality that fits.',
     accept: 'image', multiple: true,
-    options: [FORMAT_OUT('same'), QUALITY,
-      { id: 'targetKb', label: 'Target size in KB (optional)', type: 'number', value: '', min: 5, step: 1, placeholder: 'e.g. 200', help: 'If set, the quality is chosen for you so each file fits.' },
+    options: [TARGET(), FORMAT_OUT('same'), QUALITY,
       { id: 'maxSide', label: 'Longest side in pixels (optional)', type: 'number', value: '', min: 16, step: 1, placeholder: 'e.g. 2000', help: 'Shrinking a big photo saves the most space.' }],
     steps: ['Choose one or more images, or drop them on the box.', 'Set a quality, or a target size in KB.', 'Select Compress and download each image, or all of them as a ZIP.'],
     faq: [PRIVATE_FAQ,
@@ -65,8 +67,7 @@ export const TOOLS = [
     h1: 'Compress JPEG images',
     lede: 'Shrink JPG photos using MozJPEG, an encoder that makes smaller JPEGs than most cameras and apps at the same quality.',
     accept: 'image', multiple: true,
-    options: [{ ...FORMAT_OUT('jpeg'), hidden: true }, QUALITY,
-      { id: 'targetKb', label: 'Target size in KB (optional)', type: 'number', value: '', min: 5, step: 1, placeholder: 'e.g. 100' },
+    options: [TARGET('', 'e.g. 100'), { ...FORMAT_OUT('jpeg'), hidden: true }, QUALITY,
       { id: 'maxSide', label: 'Longest side in pixels (optional)', type: 'number', value: '', min: 16, step: 1, placeholder: 'e.g. 1600' }],
     steps: ['Choose your JPG photos.', 'Pick a quality, or the size each file must fit under.', 'Select Compress JPG and download.'],
     faq: [PRIVATE_FAQ,
@@ -83,7 +84,7 @@ export const TOOLS = [
     h1: 'Compress PNG images',
     lede: 'Shrink screenshots, logos and graphics. Lossless mode keeps every pixel identical; reducing colours makes files much smaller, often with no visible change.',
     accept: 'image', multiple: true,
-    options: [{ ...FORMAT_OUT('png'), hidden: true },
+    options: [TARGET('', 'e.g. 500'), { ...FORMAT_OUT('png'), hidden: true },
       { id: 'reduceColors', label: 'Reduce colours (much smaller, slightly lossy)', type: 'checkbox', value: true },
       { id: 'colors', label: 'Colours', type: 'select', value: '256', choices: [['256', '256 colours'], ['128', '128 colours'], ['64', '64 colours'], ['32', '32 colours']], when: { reduceColors: 'true' } },
       { id: 'maxSide', label: 'Longest side in pixels (optional)', type: 'number', value: '', min: 16, step: 1, placeholder: 'e.g. 1600' }],
@@ -162,7 +163,7 @@ export const TOOLS = [
     h1: 'Convert images',
     lede: 'Change the format of one image or a whole folder: JPG, PNG, WebP or AVIF, from almost anything your phone or computer saves.',
     accept: 'image', multiple: true,
-    options: [{ id: 'format', label: 'Convert to', type: 'select', value: 'webp', choices: [['jpeg', 'JPG'], ['png', 'PNG'], ['webp', 'WebP'], ['avif', 'AVIF']] }, { ...QUALITY, value: 85 }, { ...BACKGROUND, when: { format: 'jpeg' } }],
+    options: [{ id: 'format', label: 'Convert to', type: 'select', value: 'webp', choices: [['jpeg', 'JPG'], ['png', 'PNG'], ['webp', 'WebP'], ['avif', 'AVIF']] }, TARGET(), { ...QUALITY, value: 85 }, { ...BACKGROUND, when: { format: 'jpeg' } }],
     steps: ['Choose your images. HEIC, WebP, AVIF, PNG, JPG, GIF and BMP all work.', 'Pick the format to convert to.', 'Select Convert and download each file or a ZIP.'],
     faq: [PRIVATE_FAQ,
       { q: 'Which format is best?', a: 'JPG works everywhere and suits photos. PNG keeps sharp edges and transparency. WebP is smaller than both and works in every current browser. AVIF is the smallest but slowest to create.' },
@@ -193,7 +194,7 @@ export const TOOLS = [
     h1: 'Convert PNG to JPG',
     lede: 'Turn PNG screenshots and images into smaller JPG files. Choose what colour should fill transparent areas.',
     accept: 'image', multiple: true,
-    options: [{ id: 'format', label: 'Convert to', type: 'select', value: 'jpeg', hidden: true, choices: [['jpeg', 'JPG']] }, { ...QUALITY, value: 90 }, BACKGROUND],
+    options: [{ id: 'format', label: 'Convert to', type: 'select', value: 'jpeg', hidden: true, choices: [['jpeg', 'JPG']] }, TARGET(), { ...QUALITY, value: 90 }, BACKGROUND],
     steps: ['Choose your PNG files.', 'Pick a quality and a background colour for transparent parts.', 'Select Convert to JPG and download.'],
     faq: [PRIVATE_FAQ,
       { q: 'What happens to transparency?', a: 'JPG cannot store transparency, so transparent areas are filled with the background colour you pick, white by default.' },
@@ -208,7 +209,7 @@ export const TOOLS = [
     h1: 'Convert WebP to JPG',
     lede: 'Saved a WebP image that will not open in your app or upload form? Turn it into a JPG that works everywhere.',
     accept: 'image', multiple: true,
-    options: [{ id: 'format', label: 'Convert to', type: 'select', value: 'jpeg', choices: [['jpeg', 'JPG'], ['png', 'PNG']] }, { ...QUALITY, value: 90 }, { ...BACKGROUND, when: { format: 'jpeg' } }],
+    options: [{ id: 'format', label: 'Convert to', type: 'select', value: 'jpeg', choices: [['jpeg', 'JPG'], ['png', 'PNG']] }, TARGET(), { ...QUALITY, value: 90 }, { ...BACKGROUND, when: { format: 'jpeg' } }],
     steps: ['Choose your WebP files.', 'Pick JPG (or PNG to keep transparency).', 'Select Convert to JPG and download.'],
     faq: [PRIVATE_FAQ,
       { q: 'Why do websites use WebP?', a: 'WebP files are about 30 percent smaller than JPG for the same quality, so pages load faster. Older apps and some forms still do not accept them, which is why converting back is useful.' },
@@ -223,7 +224,7 @@ export const TOOLS = [
     h1: 'Convert JPG to WebP',
     lede: 'Make photos for your website about a third smaller by saving them as WebP, which every current browser supports.',
     accept: 'image', multiple: true,
-    options: [{ id: 'format', label: 'Convert to', type: 'select', value: 'webp', hidden: true, choices: [['webp', 'WebP']] }, QUALITY,
+    options: [{ id: 'format', label: 'Convert to', type: 'select', value: 'webp', hidden: true, choices: [['webp', 'WebP']] }, TARGET(), QUALITY,
       { id: 'maxSide', label: 'Longest side in pixels (optional)', type: 'number', value: '', min: 16, step: 1, placeholder: 'e.g. 1920' }],
     steps: ['Choose your JPG photos.', 'Pick a quality, and a maximum size if the photos are large.', 'Select Convert to WebP and download.'],
     faq: [PRIVATE_FAQ,
@@ -239,7 +240,7 @@ export const TOOLS = [
     h1: 'Convert PNG to WebP',
     lede: 'Shrink PNG screenshots, logos and graphics by saving them as WebP, with transparency kept.',
     accept: 'image', multiple: true,
-    options: [{ id: 'format', label: 'Convert to', type: 'select', value: 'webp', hidden: true, choices: [['webp', 'WebP']] }, { ...QUALITY, value: 90 }],
+    options: [{ id: 'format', label: 'Convert to', type: 'select', value: 'webp', hidden: true, choices: [['webp', 'WebP']] }, TARGET(), { ...QUALITY, value: 90 }],
     steps: ['Choose your PNG files.', 'Pick a quality (90 or more for sharp graphics).', 'Select Convert to WebP and download.'],
     faq: [PRIVATE_FAQ, { q: 'Is transparency kept?', a: 'Yes. WebP supports transparency just like PNG.' }, FREE_FAQ],
     related: ['jpg-to-webp', 'compress-png', 'png-to-jpg'],
@@ -252,7 +253,7 @@ export const TOOLS = [
     h1: 'Convert HEIC to JPG',
     lede: 'iPhones save photos as HEIC, which many apps and websites cannot open. Turn them into JPGs that work everywhere.',
     accept: 'image', multiple: true,
-    options: [{ id: 'format', label: 'Convert to', type: 'select', value: 'jpeg', choices: [['jpeg', 'JPG'], ['png', 'PNG'], ['webp', 'WebP']] }, { ...QUALITY, value: 90 }],
+    options: [{ id: 'format', label: 'Convert to', type: 'select', value: 'jpeg', choices: [['jpeg', 'JPG'], ['png', 'PNG'], ['webp', 'WebP']] }, TARGET(), { ...QUALITY, value: 90 }],
     steps: ['Choose your HEIC or HEIF photos.', 'Pick JPG (or PNG or WebP) and a quality.', 'Select Convert to JPG and download each photo or a ZIP.'],
     faq: [PRIVATE_FAQ,
       { q: 'How does it open HEIC outside Safari?', a: 'Safari opens HEIC on its own. In other browsers the page loads the open-source libheif decoder (about 2 MB, only when you add a HEIC file) and decodes the photo on your device.' },
@@ -333,4 +334,6 @@ export const TOOLS = [
   },
 ];
 
+// "Compress image to 200 KB" pages, right after the Compress group (src/data/size-presets.js).
+GROUPS.splice(1, 0, SIZE_GROUP); TOOLS.push(...SIZE_PRESETS);
 export const bySlug = Object.fromEntries(TOOLS.map((t) => [t.slug, t]));

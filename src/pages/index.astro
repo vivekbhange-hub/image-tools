@@ -21,7 +21,7 @@ const ld = [
   <div class="wrap">
     <header class="page-head">
       <h1>Free image tools that never upload your photos</h1>
-      <p class="lede">Compress, resize, crop and convert images right here in your browser. Your photos stay on your device the whole time.</p>
+      <p class="lede">Compress, resize, crop and convert images in your browser. Nothing is uploaded.</p>
       <ul class="trust">
         <li><Icon name="shield" size={18} /> Never uploaded</li>
         <li><Icon name="offline" size={18} /> Works offline once loaded</li>
@@ -32,11 +32,17 @@ const ld = [
     {GROUPS.map((g) => (
       <section aria-labelledby={`g-${g.id}`}>
         <h2 class="group-title" id={`g-${g.id}`}>{g.name}</h2>
-        <ul class="grid-tools">
-          {TOOLS.filter((t) => t.group === g.id).map((t) => (
-            <li><a href={`/${t.slug}/`}><span class="ico"><Icon name={t.icon} /></span><b>{t.name}</b><small>{t.short}</small></a></li>
-          ))}
-        </ul>
+        {g.id === 'size' ? (
+          <ul class="size-chips">
+            {TOOLS.filter((t) => t.group === 'size').map((t) => <li><a href={`/${t.slug}/`}>{t.name.replace(/^Compress (image|JPEG) to /, (m, k) => (k === 'JPEG' ? 'JPEG ' : ''))}</a></li>)}
+          </ul>
+        ) : (
+          <ul class="grid-tools">
+            {TOOLS.filter((t) => t.group === g.id).map((t) => (
+              <li><a href={`/${t.slug}/`}><span class="ico"><Icon name={t.icon} /></span><b>{t.name}</b><small>{t.short}</small></a></li>
+            ))}
+          </ul>
+        )}
       </section>
     ))}
   </div>
